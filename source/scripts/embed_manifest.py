@@ -1,4 +1,5 @@
 import ctypes
+import struct
 import sys
 from pathlib import Path
 
@@ -28,7 +29,24 @@ MANIFEST_XML = b"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </assembly>
 """
 
-def embed_manifest(exe_path: Path):
+def parse_ico_resources(ico_path: Path):
+    data = ico_path.read_bytes()
+    reserved, ico_type, count = struct.unpack_from("<HHH", data, 0)
+    if reserved != 0 or ico_type != 1 or count == 0:
+        raise ValueError(f"Invalid ICO file: {ico_path}")
+    grp = bytearray(struct.pack("<HHH", 0, 1, count))
+    images = []
+    for i in range(count):
+        b_w, b_h, b_cc, b_res, planes, bitcount, bytes_in_res, img_off = struct.unpack_from(
+            "<BBBBHHII", data, 6 + i * 16
+        )
+        icon_id = i + 1
+        img_bytes = data[img_off : img_off + bytes_in_res]
+        images.append((icon_id, img_bytes))
+        grp.extend(struct.pack("<BBBBHHIH", b_w, b_h, b_cc, b_res, planes or 1, bitcount or 32, bytes_in_res, icon_id))
+    return bytes(grp), images
+
+def embed_manifest(exe_path: Path, ico_path: Path | None = None):
     k32 = ctypes.windll.kernel32
     k32.BeginUpdateResourceW.argtypes = [ctypes.c_wchar_p, ctypes.c_bool]
     k32.BeginUpdateResourceW.restype = ctypes.c_void_p
@@ -42,14 +60,34 @@ def embed_manifest(exe_path: Path):
     h = k32.BeginUpdateResourceW(str(exe_path), False)
     if not h:
         raise SystemExit(f"BeginUpdateResourceW failed for {exe_path}")
-    # RT_MANIFEST = 24, CREATEPROCESS_MANIFEST_RESOURCE_ID = 1, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US) = 1033
+    # RT_MANIFEST = 24, CREATEPROCESS_MANIFEST_RESOURCE_ID = 1, LANG_ENGLISH_US = 1033
     ok = k32.UpdateResourceW(h, ctypes.c_void_p(24), ctypes.c_void_p(1), 1033, MANIFEST_XML, len(MANIFEST_XML))
     if not ok:
         k32.EndUpdateResourceW(h, True)
-        raise SystemExit("UpdateResourceW failed")
+        raise SystemExit("UpdateResourceW (manifest) failed")
+
+    if ico_path is None:
+        default_ico = Path(__file__).resolve().parent.parent / "crates" / "vietime-windows" / "assets" / "vietime.ico"
+        if default_ico.exists():
+            ico_path = default_ico
+
+    if ico_path and ico_path.exists():
+        grp_bytes, images = parse_ico_resources(ico_path)
+        # RT_ICON = 3, RT_GROUP_ICON = 14
+        for icon_id, img_bytes in images:
+            if not k32.UpdateResourceW(h, ctypes.c_void_p(3), ctypes.c_void_p(icon_id), 1033, img_bytes, len(img_bytes)):
+                k32.EndUpdateResourceW(h, True)
+                raise SystemExit(f"UpdateResourceW (RT_ICON #{icon_id}) failed")
+        if not k32.UpdateResourceW(h, ctypes.c_void_p(14), ctypes.c_void_p(1), 1033, grp_bytes, len(grp_bytes)):
+            k32.EndUpdateResourceW(h, True)
+            raise SystemExit("UpdateResourceW (RT_GROUP_ICON #1) failed")
+        print(f"[OK] Embedded {len(images)}-size app icon ({ico_path.name}) into {exe_path}")
+
     if not k32.EndUpdateResourceW(h, False):
         raise SystemExit("EndUpdateResourceW failed")
     print(f"[OK] Embedded ComCtl32 v6 + Win7/10/11 + DPI manifest into {exe_path}")
 
 if __name__ == "__main__":
-    embed_manifest(Path(sys.argv[1]))
+    exe = Path(sys.argv[1])
+    ico = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    embed_manifest(exe, ico)

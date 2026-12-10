@@ -166,6 +166,9 @@ pub const DT_VCENTER: UINT = 0x04;
 pub const DT_SINGLELINE: UINT = 0x20;
 pub const DEFAULT_GUI_FONT: INT = 17;
 
+pub const IMAGE_ICON: UINT = 1;
+pub const LR_DEFAULTSIZE: UINT = 0x0040;
+pub const LR_SHARED: UINT = 0x8000;
 pub const IDC_IBEAM: *const u16 = 32513 as *const u16;
 pub const IDC_ARROW: *const u16 = 32512 as *const u16;
 
@@ -432,6 +435,7 @@ extern "system" {
     pub fn GetClipCursor(lpRect: *mut RECT) -> BOOL;
     pub fn GetCursorInfo(pci: *mut CURSORINFO) -> BOOL;
     pub fn LoadCursorW(hInstance: HINSTANCE, lpCursorName: *const u16) -> HCURSOR;
+    pub fn LoadImageW(hInst: HINSTANCE, name: *const u16, r#type: UINT, cx: INT, cy: INT, fuLoad: UINT) -> HANDLE;
     pub fn GetSystemMetrics(nIndex: INT) -> INT;
     pub fn GetForegroundWindow() -> HWND;
     pub fn GetWindowThreadProcessId(hWnd: HWND, lpdwProcessId: *mut DWORD) -> DWORD;

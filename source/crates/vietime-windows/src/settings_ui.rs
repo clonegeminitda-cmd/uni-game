@@ -93,13 +93,16 @@ pub mod imp {
 
         let hinst = GetModuleHandleW(std::ptr::null());
         let cls = to_wide("VietIME_MainPanel_Class");
+        let app_icon_big = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, 32, 32, LR_SHARED) as HICON;
+        let app_icon_small = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, 16, 16, LR_SHARED) as HICON;
+        let cls_icon = if !app_icon_big.is_null() { app_icon_big } else { tray::get_v_icon() };
         let wc = WNDCLASSW {
             style: 0,
             lpfnWndProc: Some(panel_wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinst,
-            hIcon: tray::get_v_icon(),
+            hIcon: cls_icon,
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: (COLOR_BTNFACE + 1) as HBRUSH,
             lpszMenuName: std::ptr::null(),
@@ -143,10 +146,12 @@ pub mod imp {
         }
         PANEL_HWND.store(hwnd as usize, Ordering::Relaxed);
 
-        let icon = tray::get_v_icon();
-        if !icon.is_null() {
-            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, icon as LPARAM);
-            SendMessageW(hwnd, WM_SETICON, ICON_BIG, icon as LPARAM);
+        let ico_s = if !app_icon_small.is_null() { app_icon_small } else { cls_icon };
+        if !ico_s.is_null() {
+            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, ico_s as LPARAM);
+        }
+        if !cls_icon.is_null() {
+            SendMessageW(hwnd, WM_SETICON, ICON_BIG, cls_icon as LPARAM);
         }
 
         let font_name = to_wide("Segoe UI");

@@ -151,13 +151,15 @@ pub mod imp {
 
         let hinst = GetModuleHandleW(std::ptr::null());
         let cls = to_wide("VietIME_DonateWindow_Class");
+        let app_ico = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, 32, 32, LR_SHARED) as HICON;
+        let use_ico = if !app_ico.is_null() { app_ico } else { tray::get_v_icon() };
         let wc = WNDCLASSW {
             style: 0,
             lpfnWndProc: Some(donate_wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinst,
-            hIcon: tray::get_v_icon(),
+            hIcon: use_ico,
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: std::ptr::null_mut(),
             lpszMenuName: std::ptr::null(),
@@ -484,13 +486,15 @@ pub mod imp {
 
         let hinst = GetModuleHandleW(std::ptr::null());
         let cls = to_wide("VietIME_ThankYouVideo_Class");
+        let app_ico = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, 32, 32, LR_SHARED) as HICON;
+        let use_ico = if !app_ico.is_null() { app_ico } else { tray::get_v_icon() };
         let wc = WNDCLASSW {
             style: 0,
             lpfnWndProc: Some(video_wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinst,
-            hIcon: tray::get_v_icon(),
+            hIcon: use_ico,
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: std::ptr::null_mut(),
             lpszMenuName: std::ptr::null(),
