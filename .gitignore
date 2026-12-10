@@ -1,0 +1,21 @@
+# Rust / Cargo build outputs
+target/
+source/target/
+source/dist/
+dist/
+**/*.rs.bk
+*.pdb
+
+# Prebuilt release folders & archives (distributed via GitHub Releases)
+/windows/
+/linux-ibus/
+/linux-evdev/
+/linux-fcitx5/
+*.zip
+*.tar.gz
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

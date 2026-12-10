@@ -1,0 +1,12 @@
+[Unit]
+Description=VietIME Universal evdev/uinput Vietnamese IME (Wayland/X11/Hyprland/Sway/i3)
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/vietime-linux-evdev
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
