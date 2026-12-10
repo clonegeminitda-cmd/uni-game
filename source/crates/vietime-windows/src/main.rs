@@ -1,6 +1,7 @@
 #![cfg_attr(all(target_os = "windows", not(test)), windows_subsystem = "windows")]
 
 mod context;
+mod donate_ui;
 mod hook;
 mod keymap;
 mod settings_ui;

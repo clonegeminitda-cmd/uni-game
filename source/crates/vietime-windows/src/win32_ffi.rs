@@ -38,9 +38,12 @@ pub const WH_MOUSE_LL: INT = 14;
 pub const HC_ACTION: INT = 0;
 
 pub const WM_DESTROY: UINT = 0x0002;
+pub const WM_SIZE: UINT = 0x0005;
 pub const WM_PAINT: UINT = 0x000F;
 pub const WM_CLOSE: UINT = 0x0010;
 pub const WM_QUIT: UINT = 0x0012;
+pub const WM_ERASEBKGND: UINT = 0x0014;
+pub const WM_DRAWITEM: UINT = 0x002B;
 pub const WM_SETFONT: UINT = 0x0030;
 pub const WM_SETICON: UINT = 0x0080;
 pub const WM_KEYDOWN: UINT = 0x0100;
@@ -117,6 +120,8 @@ pub const WS_VISIBLE: DWORD = 0x1000_0000;
 pub const WS_TABSTOP: DWORD = 0x0001_0000;
 pub const WS_BORDER: DWORD = 0x0080_0000;
 pub const WS_VSCROLL: DWORD = 0x0020_0000;
+pub const WS_CLIPSIBLINGS: DWORD = 0x0400_0000;
+pub const WS_CLIPCHILDREN: DWORD = 0x0200_0000;
 
 pub const WS_EX_TOPMOST: DWORD = 0x0000_0008;
 pub const WS_EX_TOOLWINDOW: DWORD = 0x0000_0080;
@@ -129,6 +134,13 @@ pub const BS_PUSHBUTTON: DWORD = 0x0000;
 pub const BS_DEFPUSHBUTTON: DWORD = 0x0001;
 pub const BS_AUTOCHECKBOX: DWORD = 0x0003;
 pub const BS_GROUPBOX: DWORD = 0x0007;
+pub const BS_OWNERDRAW: DWORD = 0x000B;
+pub const ODS_SELECTED: UINT = 0x0001;
+pub const DIB_RGB_COLORS: UINT = 0;
+pub const SRCCOPY: DWORD = 0x00CC_0020;
+pub const HALFTONE: INT = 4;
+pub const PS_SOLID: INT = 0;
+pub const IDC_HAND: *const u16 = 32649 as *const u16;
 pub const SS_LEFTNOWORDWRAP: DWORD = 0x000C;
 pub const SS_NOPREFIX: DWORD = 0x0080;
 pub const LOGPIXELSX: INT = 88;
@@ -317,6 +329,34 @@ pub struct PAINTSTRUCT {
     pub rgbReserved: [BYTE; 32],
 }
 
+#[repr(C)]
+pub struct DRAWITEMSTRUCT {
+    pub CtlType: UINT,
+    pub CtlID: UINT,
+    pub itemID: UINT,
+    pub itemAction: UINT,
+    pub itemState: UINT,
+    pub hwndItem: HWND,
+    pub hDC: HDC,
+    pub rcItem: RECT,
+    pub itemData: ULONG_PTR,
+}
+
+#[repr(C)]
+pub struct BITMAPINFOHEADER {
+    pub biSize: DWORD,
+    pub biWidth: LONG,
+    pub biHeight: LONG,
+    pub biPlanes: WORD,
+    pub biBitCount: WORD,
+    pub biCompression: DWORD,
+    pub biSizeImage: DWORD,
+    pub biXPelsPerMeter: LONG,
+    pub biYPelsPerMeter: LONG,
+    pub biClrUsed: DWORD,
+    pub biClrImportant: DWORD,
+}
+
 pub fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
@@ -398,6 +438,7 @@ extern "system" {
     pub fn GetGUIThreadInfo(idThread: DWORD, pgui: *mut GUITHREADINFO) -> BOOL;
     pub fn GetClassNameW(hWnd: HWND, lpClassName: *mut u16, nMaxCount: INT) -> INT;
     pub fn GetWindowRect(hWnd: HWND, lpRect: *mut RECT) -> BOOL;
+    pub fn GetClientRect(hWnd: HWND, lpRect: *mut RECT) -> BOOL;
     pub fn GetCursorPos(lpPoint: *mut POINT) -> BOOL;
     pub fn GetWindowTextW(hWnd: HWND, lpString: *mut u16, nMaxCount: INT) -> INT;
     pub fn SetWindowTextW(hWnd: HWND, lpString: *const u16) -> BOOL;
@@ -436,6 +477,25 @@ extern "system" {
     pub fn SelectObject(hdc: HDC, h: HGDIOBJ) -> HGDIOBJ;
     pub fn DeleteObject(ho: HGDIOBJ) -> BOOL;
     pub fn CreateSolidBrush(color: COLORREF) -> HBRUSH;
+    pub fn CreatePen(iStyle: INT, cWidth: INT, color: COLORREF) -> HGDIOBJ;
+    pub fn RoundRect(hdc: HDC, left: INT, top: INT, right: INT, bottom: INT, width: INT, height: INT) -> BOOL;
+    pub fn SetStretchBltMode(hdc: HDC, mode: INT) -> INT;
+    pub fn SetBrushOrgEx(hdc: HDC, x: INT, y: INT, lppt: *mut POINT) -> BOOL;
+    pub fn StretchDIBits(
+        hdc: HDC,
+        xDest: INT,
+        yDest: INT,
+        DestWidth: INT,
+        DestHeight: INT,
+        xSrc: INT,
+        ySrc: INT,
+        SrcWidth: INT,
+        SrcHeight: INT,
+        lpBits: *const c_void,
+        lpbmi: *const BITMAPINFOHEADER,
+        iUsage: UINT,
+        rop: DWORD,
+    ) -> INT;
     pub fn SetBkMode(hdc: HDC, mode: INT) -> INT;
     pub fn SetTextColor(hdc: HDC, color: COLORREF) -> COLORREF;
     pub fn GetStockObject(i: INT) -> HGDIOBJ;

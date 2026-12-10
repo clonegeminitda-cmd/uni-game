@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "windows")]
 pub mod imp {
+    use crate::donate_ui;
     use crate::hook;
     use crate::tray;
     use crate::win32_ffi::*;
@@ -30,7 +31,7 @@ pub mod imp {
     static CTRL_HOLD_KEY: AtomicUsize = AtomicUsize::new(0);
     static CTRL_HOLD_MS: AtomicUsize = AtomicUsize::new(0);
     static CTRL_BTN_EXPAND: AtomicUsize = AtomicUsize::new(0);
-    static CTRL_STATUS_LBL: AtomicUsize = AtomicUsize::new(0);
+    static DONATE_BTN_FONT: AtomicUsize = AtomicUsize::new(0);
 
     // Expandable panel controls
     static CTRL_GRP_TYPING: AtomicUsize = AtomicUsize::new(0);
@@ -53,6 +54,7 @@ pub mod imp {
     const ID_BTN_HELP: usize = 2013;
     const ID_BTN_ABOUT: usize = 2014;
     const ID_BTN_DEFAULT: usize = 2015;
+    const ID_BTN_XIN_AN: usize = 2016;
     const ID_CHK_TONE_MODERN: usize = 2020;
     const ID_CHK_SPELL: usize = 2021;
     const ID_CHK_FREE_TONE: usize = 2022;
@@ -207,12 +209,13 @@ pub mod imp {
         let btn_exp = add_ctrl("BUTTON", "▼  Mở rộng", BS_PUSHBUTTON | WS_TABSTOP, 0, 374, 91, 106, 30, ID_BTN_EXPAND);
         CTRL_BTN_EXPAND.store(btn_exp as usize, Ordering::Relaxed);
 
-        // --- Bottom Row (UniKey layout: Hướng dẫn / Thông tin / Mặc định / Trạng thái) ---
+        // --- Bottom Row (Hướng dẫn / Thông tin / Mặc định / Xin Ăn) ---
         add_ctrl("BUTTON", "Hướng dẫn", BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 148, 98, 28, ID_BTN_HELP);
         add_ctrl("BUTTON", "Thông tin", BS_PUSHBUTTON | WS_TABSTOP, 0, 118, 148, 98, 28, ID_BTN_ABOUT);
         add_ctrl("BUTTON", "Mặc định", BS_PUSHBUTTON | WS_TABSTOP, 0, 224, 148, 98, 28, ID_BTN_DEFAULT);
-        let lbl_st = add_ctrl("STATIC", "", lbl_style, 0, 332, 153, 148, 20, 0);
-        CTRL_STATUS_LBL.store(lbl_st as usize, Ordering::Relaxed);
+        let bold_font = CreateFontW(-scale_px(13), 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, font_name.as_ptr());
+        DONATE_BTN_FONT.store(bold_font as usize, Ordering::Relaxed);
+        add_ctrl("BUTTON", "Xin Ăn", BS_OWNERDRAW | WS_TABSTOP, 0, 332, 148, 148, 28, ID_BTN_XIN_AN);
 
         // --- Expanded Section (hidden initially until user clicks "Mở rộng") ---
         let add_exp = |class: &str, text: &str, style: DWORD, x: i32, y: i32, cw: i32, ch: i32, id: usize, slot: &AtomicUsize| {
@@ -246,18 +249,8 @@ pub mod imp {
         UpdateWindow(hwnd);
     }
 
-    pub unsafe fn update_status_label(st: ImeStatus) {
-        let lbl = CTRL_STATUS_LBL.load(Ordering::Relaxed) as HWND;
-        if lbl.is_null() {
-            return;
-        }
-        let txt = match st {
-            ImeStatus::Vietnamese => "Trạng thái: VI (Bật)",
-            ImeStatus::English => "Trạng thái: EN (Tắt)",
-            ImeStatus::GamePaused => "Trạng thái: GAME",
-            ImeStatus::InGameChat => "Trạng thái: CHAT",
-        };
-        SetWindowTextW(lbl, to_wide(txt).as_ptr());
+    pub unsafe fn update_status_label(_st: ImeStatus) {
+        // Replaced by standout "Xin Ăn" button; status remains visible on the System Tray icon.
     }
 
     unsafe fn sync_controls_from_config(cfg: &Config) {
@@ -440,6 +433,10 @@ pub mod imp {
                         sync_controls_from_config(&def);
                         return 0;
                     }
+                    ID_BTN_XIN_AN => {
+                        donate_ui::imp::open_donate_window(hwnd);
+                        return 0;
+                    }
                     ID_CHK_STARTUP => {
                         if !SYNCING_UI.load(Ordering::Relaxed) {
                             tray::set_startup(is_checked(&CTRL_STARTUP));
@@ -467,6 +464,24 @@ pub mod imp {
                 }
                 DefWindowProcW(hwnd, msg, wp, lp)
             }
+            WM_DRAWITEM => {
+                let dis = &*(lp as *const DRAWITEMSTRUCT);
+                if dis.CtlID as usize == ID_BTN_XIN_AN {
+                    let f = DONATE_BTN_FONT.load(Ordering::Relaxed) as HGDIOBJ;
+                    donate_ui::imp::draw_colored_button(
+                        dis,
+                        donate_ui::imp::rgb(255, 87, 34),
+                        donate_ui::imp::rgb(216, 67, 21),
+                        donate_ui::imp::rgb(255, 213, 79),
+                        donate_ui::imp::rgb(255, 255, 255),
+                        "Xin Ăn",
+                        f,
+                    );
+                    1
+                } else {
+                    0
+                }
+            }
             // Clicking window 'X' hides to System Tray just like UniKey (does NOT exit app!)
             WM_CLOSE => {
                 apply_and_save();
@@ -478,6 +493,10 @@ pub mod imp {
                 let f = UI_FONT.swap(0, Ordering::Relaxed) as HGDIOBJ;
                 if !f.is_null() {
                     DeleteObject(f);
+                }
+                let fb = DONATE_BTN_FONT.swap(0, Ordering::Relaxed) as HGDIOBJ;
+                if !fb.is_null() {
+                    DeleteObject(fb);
                 }
                 0
             }
