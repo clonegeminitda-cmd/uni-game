@@ -301,9 +301,9 @@ impl TelexVniEngine {
             }
         }
 
-        // 5. `w` -> `ă`, `ơ`, `ư`, `ươ`, or standalone `ư`
+        // 5. `w` -> `ă`, `ơ`, `ư`, `ươ` (standalone `w` stays `w`, never turns into `ư`)
         if lower == 'w' {
-            if self.apply_horn_or_breve('w', upper, true, cfg) {
+            if self.apply_horn_or_breve('w', true, cfg) {
                 return true;
             }
         }
@@ -446,7 +446,7 @@ impl TelexVniEngine {
                 }
                 false
             }
-            '7' => self.apply_horn_or_breve('7', upper, false, cfg),
+            '7' => self.apply_horn_or_breve('7', false, cfg),
             '1' => self.apply_tone(ch, '1', Tone::Acute, cfg),
             '2' => self.apply_tone(ch, '2', Tone::Grave, cfg),
             '3' => self.apply_tone(ch, '3', Tone::Hook, cfg),
@@ -493,7 +493,7 @@ impl TelexVniEngine {
         None
     }
 
-    fn apply_horn_or_breve(&mut self, key_lower: char, upper: bool, allow_breve_and_standalone: bool, cfg: &Config) -> bool {
+    fn apply_horn_or_breve(&mut self, key_lower: char, allow_breve: bool, cfg: &Config) -> bool {
         let parsed = parse_syllable(&self.out_chars);
         let allowed = !cfg.spell_check || parsed.valid;
 
@@ -576,7 +576,7 @@ impl TelexVniEngine {
                                     return true;
                                 }
                             }
-                            VowelBase::A if allow_breve_and_standalone => {
+                            VowelBase::A if allow_breve => {
                                 if let Some(c) = compose_vowel(VowelBase::A, VowelMod::Breve, info.tone, info.upper) {
                                     self.out_chars[idx] = c;
                                     self.reposition_tone(cfg);
@@ -591,18 +591,7 @@ impl TelexVniEngine {
             }
         }
 
-        // Telex standalone `w` -> `ư` (only at start of word or right after valid onset, e.g., `tw` -> `tư`, `w` -> `ư`)
-        if allow_breve_and_standalone && allowed && parsed.vowel_indices.is_empty() {
-            let ends_with_q = self.out_chars.last().map(|&c| to_plain_lower_ascii(c) == 'q').unwrap_or(false);
-            if !ends_with_q {
-                if let Some(c) = compose_vowel(VowelBase::U, VowelMod::Horn, Tone::None, upper) {
-                    self.out_chars.push(c);
-                    self.last_rule = Some(LastRule::StandaloneW { key_lower });
-                    return true;
-                }
-            }
-        }
-
+        // Standalone `w` (without preceding `a`/`o`/`u`) intentionally stays literal `w`
         false
     }
 

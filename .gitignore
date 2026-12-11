@@ -19,3 +19,5 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+/Screenshot_*.jpg
+/Screenshot_*.png

@@ -99,7 +99,12 @@ mod tests {
         assert_eq!(type_word("gif", InputMethod::Telex, ToneStyle::Modern), "gì");
         assert_eq!(type_word("muwa", InputMethod::Telex, ToneStyle::Modern), "mưa");
         assert_eq!(type_word("nawngs", InputMethod::Telex, ToneStyle::Modern), "nắng");
-        assert_eq!(type_word("twf", InputMethod::Telex, ToneStyle::Modern), "từ");
+        assert_eq!(type_word("tuwf", InputMethod::Telex, ToneStyle::Modern), "từ");
+        // Standalone `w` stays literal `w` (never turns into `ư`), while `uw`/`ow`/`aw` still work
+        assert_eq!(type_word("w", InputMethod::Telex, ToneStyle::Modern), "w");
+        assert_eq!(type_word("W", InputMethod::Telex, ToneStyle::Modern), "W");
+        assert_eq!(type_word("tw", InputMethod::Telex, ToneStyle::Modern), "tw");
+        assert_eq!(type_word("uw", InputMethod::Telex, ToneStyle::Modern), "ư");
     }
 
     #[test]
@@ -113,7 +118,8 @@ mod tests {
         assert_eq!(type_word("ass", InputMethod::Telex, ToneStyle::Modern), "as");
         assert_eq!(type_word("aaa", InputMethod::Telex, ToneStyle::Modern), "aa");
         assert_eq!(type_word("ddd", InputMethod::Telex, ToneStyle::Modern), "dd");
-        assert_eq!(type_word("ww", InputMethod::Telex, ToneStyle::Modern), "w");
+        assert_eq!(type_word("uww", InputMethod::Telex, ToneStyle::Modern), "uw");
+        assert_eq!(type_word("ww", InputMethod::Telex, ToneStyle::Modern), "ww");
         // Clear tone with z
         assert_eq!(type_word("tieengsz", InputMethod::Telex, ToneStyle::Modern), "tiêng");
     }
